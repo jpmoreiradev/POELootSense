@@ -27,6 +27,7 @@ pub fn run() {
             commands::get_current_profile,
             commands::disconnect,
             commands::list_leagues,
+            commands::set_league,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

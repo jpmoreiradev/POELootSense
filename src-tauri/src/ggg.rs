@@ -32,6 +32,7 @@ pub struct League {
     pub end_at: Option<String>,
 }
 
+
 pub struct GggClient {
     http: Client,
     poesessid: String,

@@ -11,8 +11,8 @@
 
 - ✅ **Fase 0** (setup completo)
 - ✅ **Fase 1.1 – 1.6** (login GGG por POESESSID, persistência no keyring, listagem de ligas POE2)
-- ⏳ **Próximo: Fase 1.7** — `list_stash_tabs(league)` + rate limiter
-- 🧪 Falta o usuário **testar o fluxo de login com um POESESSID real** (ver "Validação pendente" abaixo)
+- ⏳ **Fase 1.7** — Bloqueado por GGG (stash access requer OAuth, não está disponível com POESESSID)
+- ⏳ **Próximo: escolher Fase 2, 3 ou 4** — Veja "Próximo passo concreto" abaixo
 
 ---
 
@@ -50,38 +50,37 @@ Antes de seguir pra 1.7, **confirmar que estes passos funcionam**:
 
 ---
 
-## Próximo passo concreto — Fase 1.7
+## Próximo passo concreto — Escolher Fase 2, 3 ou 4
 
-**Objetivo:** listar stash tabs do usuário da liga selecionada, respeitando rate limit.
+**Contexto:** Fase 1.7 (list_stash_tabs) foi descontinuada porque GGG bloqueou acesso ao endpoint `/character-window/get-stash-items` para requisições programáticas com POESESSID. Isso será desbloqueado quando OAuth for aprovado e implementado.
 
-### Sub-tarefas
+**Opções de próxima fase:**
 
-1. **Endpoint:** `GET https://www.pathofexile.com/character-window/get-stash-items?accountName=<nick>&league=<league>&tabIndex=0&tabs=1&realm=poe2`
-   - `tabs=1` no primeiro request retorna a **lista** de tabs (não os itens). É isso que queremos pra 1.7.
-   - `accountName` vem de `profile.name` (já no `AppState`).
-2. **Tipos Rust em `ggg.rs`:**
-   ```rust
-   pub struct StashTabsResponse {
-       pub tabs: Vec<StashTab>,
-       #[serde(rename = "numTabs")] pub num_tabs: u32,
-   }
-   pub struct StashTab {
-       pub n: String,         // nome
-       pub i: u32,            // index
-       #[serde(rename = "type")] pub kind: String,  // "PremiumStash", "QuadStash", etc.
-       pub colour: ColourRgb, // pro chip de cor
-   }
-   ```
-3. **Rate limiter:** parsear o header `X-Rate-Limit-Account-State` (formato: `5:5:0,15:60:0`) e respeitar:
-   - Se restante == 0, esperar até o reset
-   - Em 429, ler `Retry-After`, sleep, retry com backoff
-   - Implementar como `RateLimiter` struct dentro de `ggg.rs` ou módulo novo.
-4. **Comando Tauri:** `list_stash_tabs(league: String) -> Vec<StashTab>`
-5. **UI:** página **Stash** (`src/pages/StashPage.tsx`) renderiza grid das tabs (nome + tipo + cor).
+### Opção A: Fase 2 — Snapshot & Diff (core do tracker)
+- Depende de `list_stash_tabs` (bloqueado).
+- **Status:** fica em espera até OAuth.
 
-### Decisões abertas
-- Cachear lista de tabs ou refetch a cada visita? **Sugestão: cache em memória (`AppState`), botão "refresh" manual.**
-- Onde escolher a liga? Settings tem o dropdown, mas Stash precisa saber qual. **Sugestão:** mover liga selecionada pro `AppState` + comando `set_league(name)`.
+### Opção B: Fase 3 — Detecção de zona via Client.txt
+- **Objetivo:** ouvir o `Client.txt` do jogo em Windows pra saber que zona/mapa o usuário está.
+- **Plano:**
+  1. Resolver path do arquivo em Windows (`C:\Program Files (x86)\Grinding Gear Games\Path of Exile 2\logs\Client.txt`)
+  2. Usar crate `notify` pra escutar mudanças de arquivo
+  3. Parser de linhas tipo `: You have entered <Zone>`
+  4. Emitir evento Tauri pra front: `zone-changed`
+  5. UI mostra zona ativa na página Stash
+- **Não depende de:** acesso à stash (precisa só de leitura de arquivo local)
+- **Valor:** permite rastrear zona ativa mesmo sem snapshot, útil pra testing
+
+### Opção C: Fase 4 — Preços (poe2scout / poe.ninja)
+- **Objetivo:** fetch de preços de items uniques/rares pra estimar valor de drops
+- **Plano:**
+  1. Cliente HTTP pro `poe2scout.com` API
+  2. Cache local com TTL ~10 min
+  3. Match item (por nome + mods) → preço divines
+- **Não depende de:** acesso à stash
+- **Valor:** prepara foundation pra dashboard de divines/hora
+
+**Recomendação:** Fase 3 (zona) é mais viável agora porque não precisa da stash. Trabalha bem em paralelo com OAuth (que é background).
 
 ---
 

@@ -3,7 +3,7 @@ export type Page = 'home' | 'stash' | 'settings'
 type NavItem = { id: Page; label: string; icon: string }
 
 const items: NavItem[] = [
-  { id: 'home', label: 'Início', icon: '🏠' },
+  { id: 'home', label: 'Home', icon: '🏠' },
   { id: 'stash', label: 'Stash', icon: '📦' },
   { id: 'settings', label: 'Settings', icon: '⚙️' },
 ]

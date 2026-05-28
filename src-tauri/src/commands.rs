@@ -55,3 +55,9 @@ pub async fn list_leagues(state: State<'_, AppState>) -> AppResult<Vec<League>> 
     let client = GggClient::new(poesessid)?;
     client.fetch_leagues().await
 }
+
+#[tauri::command]
+pub async fn set_league(league: String, state: State<'_, AppState>) -> AppResult<()> {
+    state.set_league(league).await;
+    Ok(())
+}

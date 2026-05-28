@@ -33,3 +33,7 @@ export async function disconnect(): Promise<void> {
 export async function listLeagues(): Promise<League[]> {
   return invoke<League[]>('list_leagues')
 }
+
+export async function setLeague(league: string): Promise<void> {
+  return invoke('set_league', { league })
+}
