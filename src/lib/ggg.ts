@@ -37,3 +37,7 @@ export async function listLeagues(): Promise<League[]> {
 export async function setLeague(league: string): Promise<void> {
   return invoke('set_league', { league })
 }
+
+export async function fetchItemPrice(itemName: string): Promise<number> {
+  return invoke<number>('fetch_item_price', { itemName })
+}

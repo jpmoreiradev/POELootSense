@@ -2,6 +2,7 @@ mod commands;
 mod error;
 mod ggg;
 mod keyring_store;
+mod priceclient;
 mod state;
 
 use state::AppState;
@@ -28,6 +29,7 @@ pub fn run() {
             commands::disconnect,
             commands::list_leagues,
             commands::set_league,
+            commands::fetch_item_price,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

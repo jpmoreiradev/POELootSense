@@ -15,6 +15,9 @@ pub enum AppError {
     #[error("Not connected — set POESESSID first")]
     NotConnected,
 
+    #[error("Price lookup failed: {0}")]
+    PriceLookup(String),
+
     #[error("Keyring error: {0}")]
     Keyring(#[from] keyring::Error),
 

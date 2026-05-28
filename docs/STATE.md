@@ -11,8 +11,9 @@
 
 - ✅ **Fase 0** (setup completo)
 - ✅ **Fase 1.1 – 1.6** (login GGG por POESESSID, persistência no keyring, listagem de ligas POE2)
-- ⏳ **Fase 1.7** — Bloqueado por GGG (stash access requer OAuth, não está disponível com POESESSID)
-- ⏳ **Próximo: escolher Fase 2, 3 ou 4** — Veja "Próximo passo concreto" abaixo
+- ❌ **Fase 1.7** — Descontinuado (stash access bloqueado pela GGG, requer OAuth)
+- ⏳ **Fase 4** (preços poe2scout) — Em implementação
+- 🔜 **Próximo: Fase 3 (zona) ou esperar OAuth pra Fase 2** — Veja "Próximo passo concreto" abaixo
 
 ---
 

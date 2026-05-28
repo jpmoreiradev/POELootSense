@@ -1,6 +1,7 @@
 use crate::error::AppResult;
 use crate::ggg::{GggClient, League, Profile};
 use crate::keyring_store;
+use crate::priceclient::PriceClient;
 use crate::state::AppState;
 use tauri::State;
 
@@ -60,4 +61,24 @@ pub async fn list_leagues(state: State<'_, AppState>) -> AppResult<Vec<League>> 
 pub async fn set_league(league: String, state: State<'_, AppState>) -> AppResult<()> {
     state.set_league(league).await;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn fetch_item_price(
+    item_name: String,
+    state: State<'_, AppState>,
+) -> AppResult<f64> {
+    if let Some(cached) = state.get_cached_price(&item_name).await {
+        if !state.is_price_expired(&item_name, 600).await {
+            log::info!("Returning cached price for '{}'", item_name);
+            return Ok(cached);
+        }
+    }
+
+    let client = PriceClient::new()?;
+    let price = client.fetch_price(&item_name).await?;
+
+    state.cache_price(item_name, price).await;
+
+    Ok(price)
 }
