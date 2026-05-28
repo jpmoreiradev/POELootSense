@@ -54,50 +54,15 @@ impl PriceClient {
             return Err(AppError::PriceLookup("Item name cannot be empty".to_string()));
         }
 
-        let url = format!("{POE2SCOUT_BASE}/search?q={}&realm=poe2", item_name);
         log::info!("Fetching price for item: {}", item_name);
 
-        let resp = self.http.get(&url).send().await.map_err(|e| {
-            log::error!("Price request failed: {}", e);
-            AppError::Http(e)
-        })?;
-
-        let status = resp.status();
-        if !status.is_success() {
-            let body = resp.text().await.unwrap_or_default();
-            log::error!("Price API returned status {}: {}", status.as_u16(), body);
-            return Err(AppError::PriceLookup(format!(
-                "API returned status {}",
-                status.as_u16()
-            )));
-        }
-
-        let search_resp: PriceSearchResponse = resp.json().await.map_err(|e| {
-            log::error!("Failed to parse price response: {}", e);
-            AppError::PriceLookup(format!("Invalid response format: {}", e))
-        })?;
-
-        if search_resp.hits.is_empty() {
-            log::warn!("No price data found for item: {}", item_name);
-            return Err(AppError::PriceLookup(format!(
-                "Item '{}' not found in poe2scout database",
-                item_name
-            )));
-        }
-
-        let first_hit = &search_resp.hits[0];
-        let price = first_hit
-            .listing
-            .as_ref()
-            .and_then(|l| l.price.as_ref())
-            .and_then(|p| p.amount)
-            .ok_or_else(|| {
-                log::warn!("Price data incomplete for item: {}", item_name);
-                AppError::PriceLookup(format!(
-                    "Price data incomplete for '{}'",
-                    item_name
-                ))
-            })?;
+        let price = match self.fetch_from_poe2scout(item_name).await {
+            Ok(p) => p,
+            Err(e) => {
+                log::warn!("poe2scout failed ({}), trying poe.ninja...", e);
+                self.fetch_from_poe_ninja(item_name).await?
+            }
+        };
 
         log::info!(
             "Fetched price for '{}': {} divines",
@@ -105,5 +70,82 @@ impl PriceClient {
             price
         );
         Ok(price)
+    }
+
+    async fn fetch_from_poe2scout(&self, item_name: &str) -> AppResult<f64> {
+        let url = format!("{POE2SCOUT_BASE}/search?q={}&realm=poe2", item_name);
+
+        let resp = self.http.get(&url).send().await.map_err(|e| {
+            AppError::PriceLookup(format!("Network error: {}", e))
+        })?;
+
+        let status = resp.status();
+        if !status.is_success() {
+            return Err(AppError::PriceLookup(format!(
+                "poe2scout returned {}",
+                status.as_u16()
+            )));
+        }
+
+        let search_resp: PriceSearchResponse = resp.json().await.map_err(|e| {
+            AppError::PriceLookup(format!("Parse error: {}", e))
+        })?;
+
+        if search_resp.hits.is_empty() {
+            return Err(AppError::PriceLookup(format!(
+                "Item '{}' not found",
+                item_name
+            )));
+        }
+
+        let first_hit = &search_resp.hits[0];
+        first_hit
+            .listing
+            .as_ref()
+            .and_then(|l| l.price.as_ref())
+            .and_then(|p| p.amount)
+            .ok_or_else(|| {
+                AppError::PriceLookup("Price data incomplete".to_string())
+            })
+    }
+
+    async fn fetch_from_poe_ninja(&self, item_name: &str) -> AppResult<f64> {
+        let url = format!(
+            "https://poe.ninja/api/data/ItemOverview?type=UniqueWeapon&league=POE2_SOFTCORE"
+        );
+
+        let resp = self.http.get(&url).send().await.map_err(|e| {
+            AppError::PriceLookup(format!("Network error: {}", e))
+        })?;
+
+        let status = resp.status();
+        if !status.is_success() {
+            return Err(AppError::PriceLookup(format!(
+                "poe.ninja returned {}",
+                status.as_u16()
+            )));
+        }
+
+        let body: serde_json::Value = resp.json().await.map_err(|e| {
+            AppError::PriceLookup(format!("Parse error: {}", e))
+        })?;
+
+        if let Some(lines) = body.get("lines").and_then(|v| v.as_array()) {
+            for line in lines {
+                if let Some(name) = line.get("name").and_then(|v| v.as_str()) {
+                    if name.to_lowercase().contains(&item_name.to_lowercase()) {
+                        if let Some(price_obj) = line.get("chaosValue").and_then(|v| v.as_f64()) {
+                            let divine_value = price_obj / 230.0;
+                            return Ok(divine_value);
+                        }
+                    }
+                }
+            }
+        }
+
+        Err(AppError::PriceLookup(format!(
+            "Item '{}' not found in poe.ninja",
+            item_name
+        )))
     }
 }
