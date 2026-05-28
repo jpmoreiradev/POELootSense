@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0f1014;
+  --color-surface: #16171d;
+  --color-surface-2: #1f2028;
+  --color-border: #2e303a;
+  --color-text: #d4d4d8;
+  --color-text-dim: #9ca3af;
+  --color-accent: #c084fc;
+  --color-accent-hover: #d8b4fe;
+  --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
